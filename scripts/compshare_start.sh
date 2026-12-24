@@ -12,9 +12,12 @@ export MODELS_DIR="${MODELS_DIR:-/root/models}"
 
 # Activate a conda environment if requested via CONDA_ENV.
 if [[ -n "${CONDA_ENV:-}" ]] && [[ -f /root/miniconda3/etc/profile.d/conda.sh ]]; then
+  # Temporarily disable nounset because conda activation hooks may read unset variables.
+  set +u
   # shellcheck disable=SC1091
   source /root/miniconda3/etc/profile.d/conda.sh
   conda activate "${CONDA_ENV}"
+  set -u
 fi
 
 {

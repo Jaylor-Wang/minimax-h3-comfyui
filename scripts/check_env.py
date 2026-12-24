@@ -24,7 +24,7 @@ OPTIONAL_NODES = [
 def check_torch_cuda() -> dict:
     info: dict[str, object] = {"torch": None, "cuda_available": False, "gpu": None, "vram_gb": None}
     try:
-        import torch  # type: ignore[import-not-found]
+        import torch  # type: ignore[import-not-found]  # ty: ignore[unresolved-import]
 
         info["torch"] = torch.__version__
         info["cuda_version"] = torch.version.cuda
@@ -67,10 +67,16 @@ def main(argv: list[str]) -> int:
     disk = shutil.disk_usage(disk_target)
     free_gb = round(disk.free / (1024 ** 3), 2)
 
-    hook = Path("/etc/autodl.sh")
-    hook_ok = hook.exists() and os.access(hook, os.X_OK)
-    if not hook_ok:
-        warnings.append("/etc/autodl.sh missing or not executable (optional unless using AutoDL autostart).")
+    autodl_hook = Path("/etc/autodl.sh")
+    autodl_hook_ok = autodl_hook.exists() and os.access(autodl_hook, os.X_OK)
+    compshare_dir = Path("/start.d")
+    compshare_hook_ok = compshare_dir.is_dir() and any(
+        p.is_file() and os.access(p, os.X_OK) for p in compshare_dir.glob("*.sh")
+    )
+    if not autodl_hook_ok and not compshare_hook_ok:
+        warnings.append(
+            "No executable autostart hook found (/etc/autodl.sh or /start.d/*.sh); optional unless using platform autostart."
+        )
 
     nodes_dir = args.comfyui_dir / "custom_nodes"
     node_status: dict[str, bool] = {}
@@ -106,7 +112,8 @@ def main(argv: list[str]) -> int:
         "gpu": gpu,
         "disk_free_gb": free_gb,
         "disk_target": str(disk_target),
-        "autodl_hook_executable": hook_ok,
+        "autodl_hook_executable": autodl_hook_ok,
+        "compshare_hook_executable": compshare_hook_ok,
         "nodes": node_status,
         "models": model_status,
         "issues": issues,
@@ -119,7 +126,8 @@ def main(argv: list[str]) -> int:
         print(f"Python: {report['python']}")
         print(f"GPU: {gpu}")
         print(f"Disk free ({disk_target}): {free_gb} GiB")
-        print(f"AutoDL hook (/etc/autodl.sh): {'OK' if hook_ok else 'MISSING/NOT EXEC'}")
+        print(f"AutoDL hook (/etc/autodl.sh): {'OK' if autodl_hook_ok else 'MISSING/NOT EXEC'}")
+        print(f"CompShare hook (/start.d/*.sh): {'OK' if compshare_hook_ok else 'MISSING/NOT EXEC'}")
         print("Nodes:")
         for k, v in node_status.items():
             print(f"  - {k}: {'OK' if v else 'MISSING'}")
