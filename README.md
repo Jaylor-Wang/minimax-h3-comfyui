@@ -14,7 +14,7 @@
 .
 ├── config/models.json          # 已验证模型清单（仓库路径、精确大小与 SHA-256）
 ├── scripts/
-│   ├── autodl.sh               # AutoDL 官方开机钩子模板（安装至 /etc/autodl.sh）
+│   ├── autodl_start.sh         # AutoDL 官方开机钩子模板（安装至 /etc/autodl.sh）
 │   ├── compshare_start.sh      # 优云智算开机自启模板（安装至 /start.d/）
 │   ├── start.sh                # 幂等启动 ComfyUI，支持外置模型目录自动软链接
 │   ├── install_nodes.sh        # 安装已验证的开源自定义节点与依赖
@@ -100,7 +100,7 @@ HF_ENDPOINT=https://hf-mirror.com \
 AutoDL 容器开机钩子为 `/etc/autodl.sh`（而非 `/etc/rc.local`）：
 
 ```bash
-cp /root/minimax-h3-comfyui/scripts/autodl.sh /etc/autodl.sh
+cp /root/minimax-h3-comfyui/scripts/autodl_start.sh /etc/autodl.sh
 chmod +x /etc/autodl.sh
 ```
 
