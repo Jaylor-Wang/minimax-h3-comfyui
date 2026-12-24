@@ -1,0 +1,44 @@
+# Model weights and large binaries (never commit to git)
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.gguf
+*.onnx
+*.part
+models/
+
+# Generated media and user inputs
+input/
+output/
+temp/
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.flac
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# Secrets and local environment
+.env
+.env.*
+*.token
+*.key
+*.pem
+*secret*
+*credentials*
+
+# Logs and caches
+*.log
+logs/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
