@@ -28,6 +28,7 @@ TARGETS=(
   "/root/.git-credentials"
   "/root/comfyui.log"
   "/tmp/autodl.sh.log"
+  "/tmp/compshare_start.log"
   "/tmp/comfyui.pid"
 )
 

@@ -15,7 +15,8 @@
 ├── config/models.json          # 已验证模型清单（仓库路径、精确大小与 SHA-256）
 ├── scripts/
 │   ├── autodl.sh               # AutoDL 官方开机钩子模板（安装至 /etc/autodl.sh）
-│   ├── start.sh                # 幂等启动 ComfyUI，支持数据盘模型自动软链接
+│   ├── compshare_start.sh      # 优云智算开机自启模板（安装至 /start.d/）
+│   ├── start.sh                # 幂等启动 ComfyUI，支持外置模型目录自动软链接
 │   ├── install_nodes.sh        # 安装已验证的开源自定义节点与依赖
 │   ├── download_models.py      # 纯标准库按需下载器（断点续传 + SHA-256 校验 + HF_ENDPOINT）
 │   ├── check_env.py            # Python/PyTorch/CUDA/磁盘/钩子/节点/模型自检
@@ -64,7 +65,7 @@
   - 24GB（如 RTX 4090 / 4090D）：建议选用 `te-nvfp4` 文本编码器，并在工作流 `MiniMaxChunkFeedForward` 节点中将 `chunks` 调至 `4` 或 `6` 以降低高分辨率 OOM 风险。
   - 32GB+（如 RTX 5090 / 48G / 96G）：可选 `te-int8` 或 `te-nvfp4`，高动态场景可用 `simple` 14 步或 `beta` 12 步。
 - **磁盘建议**：**系统盘只保留代码、依赖与本仓库（控制在 30GB 内）**；大体积模型请挂载 AutoDL 公共模型库，或下载到数据盘 `/root/autodl-tmp/models`。
-- **服务端口**：`6006`（ComfyUI Web 界面）。可通过环境变量 `COMFY_HOST`、`COMFY_PORT`、`COMFY_EXTRA_ARGS` 覆盖。
+- **服务端口**：AutoDL 常用 `6006`，优云智算默认示例常用 `8188`（均可通过环境变量 `COMFY_HOST`、`COMFY_PORT`、`COMFY_EXTRA_ARGS` 覆盖）。
 
 ## 快速开始（AutoDL 实例内）
 
@@ -130,6 +131,44 @@ python3 /root/minimax-h3-comfyui/scripts/check_env.py \
 4. 关机后在 AutoDL 控制台 **更多操作 → 保存镜像**（只保存系统盘，不含 `/root/autodl-tmp`）。
 5. 前往 AutoDL.art **发布镜像**，填写本仓库地址、运行环境、资源要求、端口 `6006` 及模型获取方式后提交审核。
 6. 若仅个人复用，无需提交公开审核，直接使用保存的私有镜像即可（30GB 内免费，超出部分按 AutoDL 官方计费标准结算）。
+
+## 优云智算（CompShare）部署与发布说明
+
+优云智算与 AutoDL 的主要差异如下（依据 [优云智算官方文档](https://www.compshare.cn/docs/operation/gpu/usepublicmodel)）：
+
+### 1. 公共模型库与模型目录
+
+- 容器实例在所有可用区均可直接读取公共模型库 `/models`（文档示例亦见 `/model/HuggingFace/...`）；若模型未收录，可按上面方式用 `scripts/download_models.py` 下载到云硬盘或 `/root/models`。
+- ComfyUI 不能直接读取公共模型库目录，需创建软链接（可使用官方 [sl.sh](https://compshare.cn-bj.ufileos.com/sl.sh) 交互脚本，或在启动时设置 `MODELS_DIR` 由 `scripts/start.sh` 自动软链接）。
+
+### 2. 开机自启动（`/start.d/`）
+
+优云智算自启动脚本需放在 `/start.d/` 并赋予执行权限（而非 `/etc/autodl.sh`）：
+
+```bash
+mkdir -p /start.d
+cp /root/minimax-h3-comfyui/scripts/compshare_start.sh /start.d/compshare_start.sh
+chmod +x /start.d/compshare_start.sh
+```
+
+如需指定 Conda 环境，可在环境变量中设置 `CONDA_ENV=<环境名>`；脚本默认监听 `8188` 端口，日志写入 `/tmp/compshare_start.log` 与 `/root/comfyui.log`。
+
+### 3. 端口与网络访问
+
+- **华北二A / 上海二B**：支持独立公网 IP 与外网防火墙规则，可在「配置防火墙」中放行所需端口，且支持云硬盘数据盘挂载。
+- **其他可用区**：无独立公网 IP，仅支持 HTTP/TCP（不支持 UDP），默认开放 HTTP `8888` 与 TCP `23`；需在「配置开放端口」中添加容器内 ComfyUI 端口（如 `8188`），注意每次保存为**全量替换**。
+
+### 4. 制作私有镜像与发布社区镜像（关键差异）
+
+1. 先执行脱敏脚本并人工核查敏感文件：
+   ```bash
+   bash /root/minimax-h3-comfyui/scripts/prepublish.sh --apply
+   ```
+2. **保持实例开机状态制作镜像**（与 AutoDL 关机保存相反！参考 [制作私有镜像](https://www.compshare.cn/docs/operation/gpu/releasecommunity)）。100GB 镜像大约需要 15 分钟。
+3. 优云智算镜像采用**分层存储**：删除旧镜像层里的文件不会缩小新镜像体积，若需瘦身必须从干净的小基础镜像重新构建；创建实例时镜像只读层不扣减已购买的系统盘容量。
+4. 发布到社区时点击控制台顶部「发布社区镜像」，填写说明、推荐配置、端口与模型获取方式（最小加价单位 `¥0.01/时`；收费版本可在高级设置开启「仅应用访问」防复制）。官方预计 **3 个工作日** 完成审核（[发布社区镜像](https://www.compshare.cn/docs/operation/image/imagecommunity)）。
+
+> 提示：数据盘仅华北二A / 上海二B 支持；若实例已删除但未解绑/删除独立数据盘或云存储，仍可能继续计费或按期回收（见 [回收规则](https://www.compshare.cn/docs/operation/charge/recycle)）。
 
 ## License
 
