@@ -65,7 +65,7 @@ def download_file(
     part = dest.with_suffix(dest.suffix + ".part")
     resume_from = part.stat().st_size if part.exists() else 0
 
-    headers = {"User-Agent": "minimax-h3-comfyui-autodl/1.0"}
+    headers = {"User-Agent": "minimax-h3-comfyui/1.0"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     if resume_from > 0:

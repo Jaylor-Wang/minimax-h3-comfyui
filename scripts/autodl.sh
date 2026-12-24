@@ -5,7 +5,7 @@
 set -euo pipefail
 
 LOG_FILE="${AUTODL_HOOK_LOG:-/tmp/autodl.sh.log}"
-REPO_DIR="${MINIMAX_H3_REPO_DIR:-/root/minimax-h3-comfyui-autodl}"
+REPO_DIR="${MINIMAX_H3_REPO_DIR:-/root/minimax-h3-comfyui}"
 
 {
   echo "[$(date -Is)] Starting AutoDL hook via ${REPO_DIR}/scripts/start.sh"

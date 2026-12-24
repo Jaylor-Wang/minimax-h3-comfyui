@@ -1,6 +1,6 @@
-# MiniMax H3 ComfyUI — AutoDL 部署与镜像发布脚手架
+# MiniMax H3 ComfyUI — 跨平台部署与镜像发布脚手架
 
-用于在 [AutoDL](https://www.autodl.com/) 上部署 **MiniMax H3** ComfyUI 环境，并提供符合 [AutoDL.art 社区镜像发布规范](https://docs.autodl.art/author/image) 的自启、按需下载、环境自检与发布前脱敏脚本。
+用于在 **AutoDL**、优云智算、仙宫云、RunPod 或本地 Linux 上部署 **MiniMax H3** ComfyUI 环境，并附带符合 [AutoDL.art 社区镜像发布规范](https://docs.autodl.art/author/image) 的开机钩子与发布前脱敏脚本。
 
 > **合规与原创声明**
 >
@@ -72,9 +72,9 @@
 
 ```bash
 cd /root
-git clone https://github.com/Jaylor-Wang/minimax-h3-comfyui-autodl.git
-chmod +x /root/minimax-h3-comfyui-autodl/scripts/*.sh
-COMFYUI_DIR=/root/ComfyUI bash /root/minimax-h3-comfyui-autodl/scripts/install_nodes.sh
+git clone https://github.com/Jaylor-Wang/minimax-h3-comfyui.git
+chmod +x /root/minimax-h3-comfyui/scripts/*.sh
+COMFYUI_DIR=/root/ComfyUI bash /root/minimax-h3-comfyui/scripts/install_nodes.sh
 ```
 
 ### 2. 按需下载模型（不占用系统盘）
@@ -83,13 +83,13 @@ COMFYUI_DIR=/root/ComfyUI bash /root/minimax-h3-comfyui-autodl/scripts/install_n
 
 ```bash
 # 先预览下载清单与总大小
-python3 /root/minimax-h3-comfyui-autodl/scripts/download_models.py --list-groups
-python3 /root/minimax-h3-comfyui-autodl/scripts/download_models.py \
+python3 /root/minimax-h3-comfyui/scripts/download_models.py --list-groups
+python3 /root/minimax-h3-comfyui/scripts/download_models.py \
   --group core --group te-nvfp4 --group upscaler --group preview --dry-run
 
 # 执行下载（可按需加 --group lora，或将 te-nvfp4 换为 te-int8）
 HF_ENDPOINT=https://hf-mirror.com \
-  python3 /root/minimax-h3-comfyui-autodl/scripts/download_models.py \
+  python3 /root/minimax-h3-comfyui/scripts/download_models.py \
   --models-dir /root/autodl-tmp/models \
   --group core --group te-nvfp4 --group upscaler --group preview
 ```
@@ -99,21 +99,21 @@ HF_ENDPOINT=https://hf-mirror.com \
 AutoDL 容器开机钩子为 `/etc/autodl.sh`（而非 `/etc/rc.local`）：
 
 ```bash
-cp /root/minimax-h3-comfyui-autodl/scripts/autodl.sh /etc/autodl.sh
+cp /root/minimax-h3-comfyui/scripts/autodl.sh /etc/autodl.sh
 chmod +x /etc/autodl.sh
 ```
 
 手动测试启动与日志：
 
 ```bash
-bash /root/minimax-h3-comfyui-autodl/scripts/start.sh
+bash /root/minimax-h3-comfyui/scripts/start.sh
 tail -n 30 /root/comfyui.log
 ```
 
 ### 4. 环境自检
 
 ```bash
-python3 /root/minimax-h3-comfyui-autodl/scripts/check_env.py \
+python3 /root/minimax-h3-comfyui/scripts/check_env.py \
   --comfyui-dir /root/ComfyUI \
   --models-dir /root/autodl-tmp/models
 ```
@@ -122,11 +122,11 @@ python3 /root/minimax-h3-comfyui-autodl/scripts/check_env.py \
 
 1. **先做脱敏（默认预览，确认后加 `--apply`）**：
    ```bash
-   bash /root/minimax-h3-comfyui-autodl/scripts/prepublish.sh
-   bash /root/minimax-h3-comfyui-autodl/scripts/prepublish.sh --apply
+   bash /root/minimax-h3-comfyui/scripts/prepublish.sh
+   bash /root/minimax-h3-comfyui/scripts/prepublish.sh --apply
    ```
 2. 人工确认无 API Key、SSH 私钥、`.env`、个人素材及未授权/敏感 LoRA。
-3. 保留 `/root/minimax-h3-comfyui-autodl` 目录在系统盘中，便于审核人员核对仓库内容与启动方式。
+3. 保留 `/root/minimax-h3-comfyui` 目录在系统盘中，便于审核人员核对仓库内容与启动方式。
 4. 关机后在 AutoDL 控制台 **更多操作 → 保存镜像**（只保存系统盘，不含 `/root/autodl-tmp`）。
 5. 前往 AutoDL.art **发布镜像**，填写本仓库地址、运行环境、资源要求、端口 `6006` 及模型获取方式后提交审核。
 6. 若仅个人复用，无需提交公开审核，直接使用保存的私有镜像即可（30GB 内免费，超出部分按 AutoDL 官方计费标准结算）。
